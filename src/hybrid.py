@@ -2,17 +2,20 @@
 
     problem text --(LLM formalizer)--> IR --(validation)--> Z3 solver --(presentation)--> answer
 
-This is the main thing your team builds. The plumbing is here; the parts marked TODO(team) are yours.
-Suggested order of work:
+Implemented hybrid pipeline with general formalization, validation and one retry.
+Implementation stages:
     1. write FORMALIZER_PROMPT and get formalize() returning sensible IR for one simple problem;
     2. implement validate_ir();
     3. add ONE retry with feedback in solve();
     4. fix run_solver() so that "unique" and "multiple" can be told apart;
-    5. (extension) replace the LLM-based present() with deterministic code for some problem types.
+    5. present the solution using the baseline LLM presenter.
 
 See docs/ir.md for the IR format.
 """
+import ast
 import json
+import keyword
+import re
 from typing import Any, Optional
 
 from pydantic import BaseModel, Field
@@ -23,7 +26,11 @@ from answer import Answer
 
 
 class HybridError(Exception):
-    """The hybrid pipeline could not produce an answer (recorded by run.py as an error, not as status "none")."""
+    """Pipeline failure, not a proof of unsatisfiability."""
+
+    def __init__(self, message: str, trace: Optional[dict] = None):
+        super().__init__(message)
+        self.trace = trace
 
 
 class IRModel(BaseModel):
@@ -48,53 +55,157 @@ Variable names must be identifiers: letters, digits and underscores only, no spa
 
 SYSTEM = "You translate logic puzzles into a formal constraint representation. You answer only with JSON."
 
-# TODO(team): this prompt is the heart of the hybrid pipeline. Things worth considering:
-#   * how should the model choose variables? (one variable per entity? per attribute value?)
-#   * how should it encode positions, days, "morning/afternoon", "next to", "between", "at most"?
-#   * facts that the text does not state but that the model must know (calendar, working week, ...);
-#   * a worked example (few-shot) on a puzzle that is NOT in your set;
-#   * how to encode knights and knaves: a statement S by person X becomes  X == (S).
-FORMALIZER_PROMPT = """Translate the puzzle below into the IR format. Do not solve the puzzle.
+# Generic few-shot examples, unrelated to the assigned problem set.
+FORMALIZER_PROMPT = """Translate the puzzle into a constraint model, not an answer.
+Return only a JSON object following this specification.
 
 {ir_spec}
 
+Rules:
+- Use all entities and categories in the puzzle AND answer format. The answer format may
+  supply names of entities not mentioned in individual clues.
+- For a one-to-one ordering/grid, use one integer position variable per named attribute
+  value, with a common range 1..N. Put all values of EACH category in a separate
+  all_different group. Values from different categories may share a position.
+- Same entity/position means equality; different means !=; earlier/left means <;
+  immediately before means X + 1 == Y; adjacent means abs(X - Y) == 1.
+  Strictly between means (X < Y and Y < Z) or (Z < Y and Y < X).
+- For time slots use ordered integers (Monday=1, Tuesday=2, etc., where applicable).
+  In scheduling, do not impose all_different unless every pair must differ.
+- For each truth-teller/liar use 1 for truth-teller and 0 for liar. If X states S,
+  encode X == (S); do not simply assert S.
+- For selection use 0/1 variables; use sums for costs, counts and objectives.
+  Encode exactly one as a sum equal to 1; at most as <=; at least as >=.
+- Encode ordinary world knowledge only when required by the text; do not invent facts.
+- Translate every clue, including implicit domain and distinctness rules. Do not add
+  guessed assignments or choose a solution; let the solver detect contradictions.
+- Use readable ASCII identifiers, replacing spaces with underscores. Use actual entity
+  names rather than anonymous numbered variables whenever possible.
+- Constraints are strings in the supported expression language, not prose, code,
+  assignments, implications with arrows, or calls other than abs().
+- Omit objective (or set it to null) unless the task explicitly optimizes something.
+- Before returning, check that every name is declared and every clue is represented.
+
+Example: Three parcels, Amber, Jade and Pearl, occupy different shelves 1..3.
+Jade is immediately above Amber; Pearl is not on shelf 1.
+IR:
+{{"variables":{{"Amber":[1,3],"Jade":[1,3],"Pearl":[1,3]}},
+ "all_different":[["Amber","Jade","Pearl"]],
+ "constraints":["Amber + 1 == Jade","Pearl != 1"]}}
+
+Example: Two lamps can be on (1) or off (0). At most one is on.
+A sensor is true exactly when lamp L is on.
+IR:
+{{"variables":{{"L":[0,1],"R":[0,1],"Sensor":[0,1]}},
+ "all_different":[],
+ "constraints":["L + R <= 1","Sensor == (L == 1)"]}}
+
 Puzzle:
 {text}
-{feedback}"""
 
+Required answer format (use it to identify all entities):
+{answer_format}
+{feedback}
+"""
 
 def formalize(problem: dict, feedback: Optional[str] = None) -> dict:
     """Ask the model for an IR encoding of the problem. `feedback` = error messages from a previous attempt."""
     fb = f"\nYour previous encoding was rejected:\n{feedback}\nFix these problems.\n" if feedback else ""
-    prompt = FORMALIZER_PROMPT.format(ir_spec=IR_SPEC, text=problem["text"], feedback=fb)
+    prompt = FORMALIZER_PROMPT.format(ir_spec=IR_SPEC, text=problem["text"], answer_format=problem.get("answer_format", ""), feedback=fb)
     parsed, raw = llm.ask_json(prompt, IRModel, system=SYSTEM)
     return parsed.model_dump(exclude_none=True)
 
 
 def validate_ir(ir: dict) -> list:
-    """Return a list of human-readable error messages; an empty list means the IR is valid.
+    """Validate structure and compile every expression without solving."""
+    errors = []
+    if not isinstance(ir, dict):
+        return ["IR must be a JSON object."]
+    variables = ir.get("variables")
+    if not isinstance(variables, dict) or not variables:
+        return ["variables must be a non-empty object."]
+    for name, domain in variables.items():
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) or keyword.iskeyword(name):
+            errors.append(f"invalid variable name: {name!r}")
+        if isinstance(domain, list):
+            if len(domain) != 2 or any(type(v) is not int for v in domain):
+                errors.append(f"{name}: domain must contain two integers [lo, hi]")
+            elif domain[0] > domain[1]:
+                errors.append(f"{name}: lower bound exceeds upper bound")
+        elif isinstance(domain, dict):
+            values = domain.get("values")
+            if set(domain) != {"values"} or not isinstance(values, list) or not values or any(type(v) is not int for v in values):
+                errors.append(f"{name}: explicit domain must be a non-empty integer values list")
+        else:
+            errors.append(f"{name}: unsupported domain format")
 
-    TODO(team). Things to check:
-      * every domain is [lo, hi] with lo <= hi, or {"values": [...]} with integers;
-      * every name used in all_different / constraints / objective is a declared variable;
-      * every constraint parses and uses only allowed syntax.
-    Hint: ir_solver.build(ir) raises ValueError with a readable message for unknown variables and
-    unsupported syntax - you can call it inside try/except and turn the exception into an error message.
-    """
-    return []
+    groups = ir.get("all_different", [])
+    if not isinstance(groups, list):
+        errors.append("all_different must be a list of groups")
+    else:
+        for i, group in enumerate(groups):
+            if not isinstance(group, list) or len(group) < 2 or any(not isinstance(v, str) for v in group):
+                errors.append(f"all_different[{i}]: expected at least two variable names")
+                continue
+            if len(set(group)) != len(group):
+                errors.append(f"all_different[{i}]: duplicate variable")
+            for name in group:
+                if name not in variables:
+                    errors.append(f"all_different[{i}]: unknown variable {name}")
+
+    constraints = ir.get("constraints", [])
+    if not isinstance(constraints, list) or any(not isinstance(c, str) or not c.strip() for c in constraints):
+        errors.append("constraints must be a list of non-empty expression strings")
+
+    objective = ir.get("objective")
+    if objective is not None:
+        if (not isinstance(objective, dict) or len(objective) != 1
+                or next(iter(objective), None) not in ("maximize", "minimize")
+                or any(not isinstance(v, str) or not v.strip() for v in objective.values())):
+            errors.append("objective must contain exactly one maximize/minimize expression")
+    if errors:
+        return errors
+
+    # Build only the variable domains, then validate each expression separately
+    # so the retry receives all syntax/unknown-name errors at once.
+    try:
+        _, _, conv = ir_solver.build({"variables": variables, "all_different": groups})
+    except Exception as exc:
+        return [f"IR build failed: {exc}"]
+
+    expressions = [(f"constraints[{i}]", expr) for i, expr in enumerate(constraints)]
+    if objective:
+        expressions.extend((f"objective.{sense}", expr) for sense, expr in objective.items())
+    for label, expr in expressions:
+        try:
+            tree = ast.parse(expr, mode="eval")
+            # Reference converter ignores keyword arguments to abs; disallow them explicitly.
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call) and node.keywords:
+                    raise ValueError("keyword arguments are not allowed")
+                if isinstance(node, ast.Constant) and type(node.value) is not int:
+                    raise ValueError("only integer constants are allowed")
+            conv(tree)
+        except Exception as exc:
+            errors.append(f"{label}: {exc}")
+    if not errors:
+        try:
+            ir_solver.build(ir)
+        except Exception as exc:
+            errors.append(f"IR build failed: {exc}")
+    return errors
 
 
 def run_solver(ir: dict) -> dict:
-    """Run Z3 on the IR. Returns {"status": ..., "solutions": [...], "objective": ...}.
-
-    TODO(team): with limit=1 the solver stops after the first solution, so it reports "unique" even when
-    several solutions exist. Think about what limit you need to tell "unique" from "multiple".
-    """
-    return ir_solver.solve(ir, limit=1)
+    """Two witnesses suffice to distinguish unique from multiple."""
+    return ir_solver.solve(ir, limit=2)
 
 
 PRESENT_PROMPT = """A puzzle has been solved by a constraint solver. Rewrite the solver's result in the required
 answer format. Do NOT solve the puzzle again - only translate the solver's assignment.
+Use exactly the requested output keys and values. Do not change any assigned value.
+For a grid, invert the entity-to-position assignment to produce rows by position;
+for categorical integer codes, translate back to the requested text labels.
 
 Puzzle:
 {text}
@@ -126,25 +237,37 @@ def present(problem: dict, ir: dict, result: dict) -> dict:
 
 
 def solve(problem: dict) -> dict:
-    """Returns {"answer": <Answer as dict>, "trace": {...}}. Raise HybridError if no answer can be produced."""
+    """Formalize, validate, retry once if needed, solve and present."""
     trace = {"attempts": []}
-
-    ir = formalize(problem)
-    errors = validate_ir(ir)
-    trace["attempts"].append({"ir": ir, "errors": errors})
-
-    # TODO(team): if `errors` is not empty, make ONE more attempt:
-    #   ir = formalize(problem, feedback="\n".join(errors)); errors = validate_ir(ir); record it in trace.
-    if errors:
-        raise HybridError("invalid IR: " + "; ".join(errors))
+    feedback = None
+    for _ in range(2):
+        try:
+            ir = formalize(problem, feedback)
+            errors = validate_ir(ir)
+            trace["attempts"].append({"ir": ir, "errors": errors})
+        except llm.LLMError as exc:
+            ir = None
+            errors = [str(exc)]
+            trace["attempts"].append({"ir": None, "errors": errors,
+                                      "raw_model_output": exc.raw})
+        if not errors:
+            break
+        feedback = "\n".join(errors)
+    else:
+        raise HybridError("invalid IR after two attempts: " + "; ".join(errors), trace)
 
     try:
         result = run_solver(ir)
-    except ValueError as e:                      # the solver rejected the IR
-        raise HybridError(f"solver rejected the IR: {e}") from e
-    trace["solver"] = {"status": result["status"], "n_solutions": len(result["solutions"]),
+    except Exception as exc:
+        raise HybridError(f"solver rejected the IR: {exc}", trace) from exc
+
+    trace["solver"] = {"status": result["status"],
+                       "n_solutions": len(result["solutions"]),
                        "objective": result.get("objective"),
                        "first_solution": result["solutions"][0] if result["solutions"] else None}
-
-    answer = present(problem, ir, result)
+    try:
+        answer = present(problem, ir, result)
+    except llm.LLMError as exc:
+        trace["presentation_error"] = {"message": str(exc), "raw_model_output": exc.raw}
+        raise HybridError(f"presentation failed: {exc}", trace) from exc
     return {"answer": answer, "trace": trace}

@@ -43,6 +43,7 @@ def run_one(problem: dict, name: str, k: int, out_dir: Path) -> dict:
     except Exception as e:  # noqa: BLE001 - every failure is data for the analysis
         record["error"] = f"{e.__class__.__name__}: {e}"
         record["traceback"] = traceback.format_exc()
+        record["trace"] = getattr(e, "trace", None)  # keep failed hybrid attempts for analysis
         if isinstance(e, llm.LLMError):
             record["raw_model_output"] = e.raw
     record["seconds"] = round(time.time() - t0, 1)

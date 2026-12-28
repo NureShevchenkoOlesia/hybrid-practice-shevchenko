@@ -1,0 +1,129 @@
+{
+ "problem": "A2",
+ "pipeline": "hybrid",
+ "run": 2,
+ "model": "qwen2.5:3b",
+ "timestamp": "2026-12-28T21:40:35",
+ "answer": null,
+ "trace": {
+  "attempts": [
+   {
+    "ir": {
+     "variables": {
+      "Algorithms": [
+       1,
+       2,
+       3
+      ],
+      "Databases": [
+       1,
+       2,
+       3
+      ],
+      "Networks": [
+       1,
+       2,
+       3
+      ],
+      "Statistics": [
+       1,
+       2,
+       3
+      ]
+     },
+     "all_different": [
+      [
+       "Algorithms"
+      ],
+      [
+       "Databases"
+      ],
+      [
+       "Networks"
+      ],
+      [
+       "Statistics"
+      ]
+     ],
+     "constraints": [
+      "(Algorithms == 1) + (Databases == 1) + (Networks == 1) + (Statistics == 1) <= 1",
+      "Algorithms != 1",
+      "Algorithms != 2",
+      "Databases != 1",
+      "Databases != 3",
+      "Networks != 1",
+      "Statistics != 1"
+     ]
+    },
+    "errors": [
+     "Algorithms: domain must contain two integers [lo, hi]",
+     "Databases: domain must contain two integers [lo, hi]",
+     "Networks: domain must contain two integers [lo, hi]",
+     "Statistics: domain must contain two integers [lo, hi]",
+     "all_different[0]: expected at least two variable names",
+     "all_different[1]: expected at least two variable names",
+     "all_different[2]: expected at least two variable names",
+     "all_different[3]: expected at least two variable names"
+    ]
+   },
+   {
+    "ir": {
+     "variables": {
+      "Algorithms": [
+       1,
+       2,
+       3
+      ],
+      "Databases": [
+       1,
+       2,
+       3
+      ],
+      "Networks": [
+       1,
+       2,
+       3
+      ],
+      "Statistics": [
+       1,
+       2,
+       3
+      ]
+     },
+     "all_different": [
+      [
+       "Algorithms",
+       "Databases",
+       "Networks",
+       "Statistics"
+      ]
+     ],
+     "constraints": [
+      "(Algorithms == 1) + (Databases == 1) <= 1",
+      "(Algorithms == 1) + (Networks == 1) <= 1",
+      "(Algorithms == 1) + (Statistics == 1) <= 1",
+      "(Databases == 1) + (Networks == 1) <= 1",
+      "(Databases == 1) + (Statistics == 1) <= 1",
+      "(Networks == 1) != 1",
+      "Algorithms + 1 != Databases",
+      "Algorithms + 1 != Networks",
+      "Algorithms + 1 != Statistics",
+      "Databases + 1 != Networks",
+      "Databases + 1 != Statistics",
+      "Networks + 1 != Statistics"
+     ]
+    },
+    "errors": [
+     "Algorithms: domain must contain two integers [lo, hi]",
+     "Databases: domain must contain two integers [lo, hi]",
+     "Networks: domain must contain two integers [lo, hi]",
+     "Statistics: domain must contain two integers [lo, hi]"
+    ]
+   }
+  ]
+ },
+ "error": "HybridError: invalid IR after two attempts: Algorithms: domain must contain two integers [lo, hi]; Databases: domain must contain two integers [lo, hi]; Networks: domain must contain two integers [lo, hi]; Statistics: domain must contain two integers [lo, hi]",
+ "traceback": "Traceback (most recent call last):\n  File \"/Users/olesiashevchenko/hybrid-practice/src/run.py\", line 41, in run_one\n    out = PIPELINES[name].solve(problem)\n  File \"/Users/olesiashevchenko/hybrid-practice/src/hybrid.py\", line 257, in solve\n    raise HybridError(\"invalid IR after two attempts: \" + \"; \".join(errors), trace)\nhybrid.HybridError: invalid IR after two attempts: Algorithms: domain must contain two integers [lo, hi]; Databases: domain must contain two integers [lo, hi]; Networks: domain must contain two integers [lo, hi]; Statistics: domain must contain two integers [lo, hi]\n",
+ "seconds": 14.3,
+ "llm_calls": 2
+}

@@ -1,0 +1,125 @@
+{
+ "problem": "A1",
+ "pipeline": "hybrid",
+ "run": 1,
+ "model": "qwen2.5:3b",
+ "timestamp": "2026-12-28T21:38:03",
+ "answer": null,
+ "trace": {
+  "attempts": [
+   {
+    "ir": {
+     "variables": {
+      "1": [
+       "Name",
+       "Language",
+       "Editor",
+       "Drink",
+       "OS"
+      ],
+      "2": [
+       "Name",
+       "Language",
+       "Editor",
+       "Drink",
+       "OS"
+      ],
+      "3": [
+       "Name",
+       "Language",
+       "Editor",
+       "Drink",
+       "OS"
+      ],
+      "4": [
+       "Name",
+       "Language",
+       "Editor",
+       "Drink",
+       "OS"
+      ],
+      "5": [
+       "Name",
+       "Language",
+       "Editor",
+       "Drink",
+       "OS"
+      ]
+     },
+     "all_different": [
+      [
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      [
+       "Name"
+      ],
+      [
+       "Language"
+      ],
+      [
+       "Editor"
+      ],
+      [
+       "Drink"
+      ],
+      [
+       "OS"
+      ]
+     ],
+     "constraints": [
+      "(Drink == 'tea') + (Drink == 'cocoa') <= 1",
+      "(Language == 'Java') + (Language == 'FreeBSD') <= 1",
+      "(Drink == 'water') + (Editor == 'Zed') <= 1",
+      "(Editor == 'IntelliJ') + (Editor == 'Zed') <= 1",
+      "(Language == 'Rust') + (Drink == 'coffee') == 1",
+      "Anton == 1",
+      "1 == Bohdana",
+      "(Drink == 'water') + (Editor != 'Emacs') == 1",
+      "3 == Vira",
+      "1 == Yevhen",
+      "3 == Vira",
+      "4 == Bohdana",
+      "4 == Kotlin",
+      "2 == Python",
+      "2 == Emacs",
+      "2 == Kotlin",
+      "3 == Vim",
+      "3 == Tea"
+     ]
+    },
+    "errors": [
+     "invalid variable name: '1'",
+     "1: domain must contain two integers [lo, hi]",
+     "invalid variable name: '2'",
+     "2: domain must contain two integers [lo, hi]",
+     "invalid variable name: '3'",
+     "3: domain must contain two integers [lo, hi]",
+     "invalid variable name: '4'",
+     "4: domain must contain two integers [lo, hi]",
+     "invalid variable name: '5'",
+     "5: domain must contain two integers [lo, hi]",
+     "all_different[1]: expected at least two variable names",
+     "all_different[2]: expected at least two variable names",
+     "all_different[3]: expected at least two variable names",
+     "all_different[4]: expected at least two variable names",
+     "all_different[5]: expected at least two variable names"
+    ]
+   },
+   {
+    "ir": null,
+    "errors": [
+     "the model hit the 2048-token limit before finishing its answer (it may be looping; see raw_model_output)"
+    ],
+    "raw_model_output": "{\n  \"variables\": {\n    \"1_Name\": [1, 5],\n    \"1_Language\": [1, 5],\n    \"1_Editor\": [1, 5],\n    \"1_Drink\": [1, 5],\n    \"1_OS\": [1, 5],\n    \"2_Name\": [1, 5],\n    \"2_Language\": [1, 5],\n    \"2_Editor\": [1, 5],\n    \"2_Drink\": [1, 5],\n    \"2_OS\": [1, 5],\n    \"3_Name\": [1, 5],\n    \"3_Language\": [1, 5],\n    \"3_Editor\": [1, 5],\n    \"3_Drink\": [1, 5],\n    \"3_OS\": [1, 5],\n    \"4_Name\": [1, 5],\n    \"4_Language\": [1, 5],\n    \"4_Editor\": [1, 5],\n    \"4_Drink\": [1, 5],\n    \"4_OS\": [1, 5],\n    \"5_Name\": [1, 5],\n    \"5_Language\": [1, 5],\n    \"5_Editor\": [1, 5],\n    \"5_Drink\": [1, 5],\n    \"5_OS\": [1, 5]\n  },\n  \"all_different\": [\n    [\"1_Name\", \"2_Name\", \"3_Name\", \"4_Name\", \"5_Name\"],\n    [\"1_Language\", \"2_Language\", \"3_Language\", \"4_Language\", \"5_Language\"],\n    [\"1_Editor\", \"2_Editor\", \"3_Editor\", \"4_Editor\", \"5_Editor\"],\n    [\"1_Drink\", \"2_Drink\", \"3_Drink\", \"4_Drink\", \"5_Drink\"],\n    [\"1_OS\", \"2_OS\", \"3_OS\", \"4_OS\", \"5_OS\"]\n  ],\n  \"constraints\": [\n    \"(1_Name + 1 == 2_Name) + (1_Name + 1 == 3_Name) + (1_Name + 1 == 4_Name) + (1_Name + 1 == 5_Name) >= 1\",\n    \"(1_Language + 1 == 2_Language) + (1_Language + 1 == 3_Language) + (1_Language + 1 == 4_Language) + (1_Language + 1 == 5_Language) >= 1\",\n    \"(1_Editor + 1 == 2_Editor) + (1_Editor + 1 == 3_Editor) + (1_Editor + 1 == 4_Editor) + (1_Editor + 1 == 5_Editor) >= 1\",\n    \"(1_Drink + 1 == 2_Drink) + (1_Drink + 1 == 3_Drink) + (1_Drink + 1 == 4_Drink) + (1_Drink + 1 == 5_Drink) >= 1\",\n    \"(1_OS + 1 == 2_OS) + (1_OS + 1 == 3_OS) + (1_OS + 1 == 4_OS) + (1_OS + 1 == 5_OS) >= 1\",\n    \"(1_Name != 2_Name) + (1_Name != 3_Name) + (1_Name != 4_Name) + (1_Name != 5_Name) >= 1\",\n    \"(1_Language != 2_Language) + (1_Language != 3_Language) + (1_Language != 4_Language) + (1_Language != 5_Language) >= 1\",\n    \"(1_Editor != 2_Editor) + (1_Editor != 3_Editor) + (1_Editor != 4_Editor) + (1_Editor != 5_Editor) >= 1\",\n    \"(1_Drink != 2_Drink) + (1_Drink != 3_Drink) + (1_Drink != 4_Drink) + (1_Drink != 5_Drink) >= 1\",\n    \"(1_OS != 2_OS) + (1_OS != 3_OS) + (1_OS != 4_OS) + (1_OS != 5_OS) >= 1\",\n    \"(1_Name < 2_Name) + (1_Name < 3_Name) + (1_Name < 4_Name) + (1_Name < 5_Name) >= 1\",\n    \"(1_Language < 2_Language) + (1_Language < 3_Language) + (1_Language < 4_Language) + (1_Language < 5_Language) >= 1\",\n    \"(1_Editor < 2_Editor) + (1_Editor < 3_Editor) + (1_Editor < 4_Editor) + (1_Editor < 5_Editor) >= 1\",\n    \"(1_Drink < 2_Drink) + (1_Drink < 3_Drink) + (1_Drink < 4_Drink) + (1_Drink < 5_Drink) >= 1\",\n    \"(1_OS < 2_OS) + (1_OS < 3_OS) + (1_OS < 4_OS) + (1_OS < 5_OS) >= 1\",\n    \"(1_Name == 2_Name + 1) + (1_Name == 3_Name + 1) + (1_Name == 4_Name + 1) + (1_Name == 5_Name + 1) >= 1\",\n    \"(1_Language == 2_Language + 1) + (1_Language == 3_Language + 1) + (1_Language == 4_Language + 1) + (1_Language == 5_Language + 1) >= 1\",\n    \"(1_Editor == 2_Editor + 1) + (1_Editor == 3_Editor + 1) + (1_Editor == 4_Editor + 1) + (1_Editor == 5_Editor + 1) >= 1\",\n    \"(1_Drink == 2_Drink + 1) + (1_Drink == 3_Drink + 1) + (1_Drink == 4_Drink + 1) + (1_Drink == 5_Drink + 1) >= 1\",\n    \"(1_OS == 2_OS + 1) + (1_OS == 3_OS + 1) + (1_OS == 4_OS + 1) + (1_OS == 5_OS + 1) >= 1\",\n    \"(1_Name < 2_Name + 1) + (1_Name < 3_Name + 1) + (1_Name < 4_Name + 1) + (1_Name < 5_Name + 1) >= 1\",\n    \"(1_Language < 2_Language + 1) + (1_Language < 3_Language + 1) + (1_Language < 4_Language + 1) + (1_Language < 5_Language + 1) >= 1\",\n    \"(1_Editor < 2_Editor + 1) + (1_Editor < 3_Editor + 1) + (1_Editor < 4_Editor + 1) + (1_Editor < 5_Editor + 1) >= 1\",\n    \"(1_Drink < 2_Drink + 1) + (1_Drink < 3_Drink + 1) + (1_Drink < 4_Drink + 1) + (1_Drink < 5_Drink + 1) >= 1\",\n    \"(1_OS < 2_OS + 1) + (1_OS < 3_OS + 1) + (1_OS < 4_OS + 1) + (1_OS < 5_OS + 1) >= 1\",\n    \"(1_Name != 2_Name + 1) + (1_Name != 3_Name + 1) + (1_Name != 4_Name + 1) + (1_Name != 5_Name + 1) >= 1\",\n    \"(1_Language != 2_Language + 1) + (1_Language != 3_Language + 1) + (1_Language != 4_Language + 1) + (1_Language != 5_Language + 1) >= 1\",\n    \"(1_Editor != 2_Editor + 1) + (1_Editor != 3_Editor + 1) + (1_Editor != 4_Editor + 1) + (1_Editor != 5_Editor + 1) >= 1\",\n    \"(1_Drink != 2_Drink + 1) + (1_Drink != 3_Drink + 1) + (1_Drink != 4_Drink + 1) + (1_Drink != 5_Drink + 1) >= 1\",\n    \"(1_OS != 2_OS + 1) + (1_OS != 3_OS + 1) + (1_OS != 4_OS + 1) + (1_OS != 5_OS + 1) >= 1\",\n    \"(1_Name == 2_Name - 1) + (1_Name == 3_Name - 1) + (1_Name == 4_Name -"
+   }
+  ]
+ },
+ "error": "HybridError: invalid IR after two attempts: the model hit the 2048-token limit before finishing its answer (it may be looping; see raw_model_output)",
+ "traceback": "Traceback (most recent call last):\n  File \"/Users/olesiashevchenko/hybrid-practice/src/run.py\", line 41, in run_one\n    out = PIPELINES[name].solve(problem)\n  File \"/Users/olesiashevchenko/hybrid-practice/src/hybrid.py\", line 257, in solve\n    raise HybridError(\"invalid IR after two attempts: \" + \"; \".join(errors), trace)\nhybrid.HybridError: invalid IR after two attempts: the model hit the 2048-token limit before finishing its answer (it may be looping; see raw_model_output)\n",
+ "seconds": 65.6,
+ "llm_calls": 2
+}
